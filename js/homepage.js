@@ -198,7 +198,8 @@
             title: 'Repository Exporter: A New Python Package',
             description: 'Collect key metadata from GitHub and Hugging Face organizations and export it to a color-coded Google Sheet.',
             url: 'https://pypi.org/project/repo-exporter/',
-            placeholder: true,
+            image: 'images/news-images/repository-exporter.png',
+            imageFit: 'contain',
             cta: 'View the package'
         },
         {
@@ -313,9 +314,6 @@
             const content = document.createElement('span');
             content.className = 'hero-news-slide__content';
 
-            const category = document.createElement('small');
-            category.textContent = story.category;
-
             const title = document.createElement('strong');
             title.textContent = story.title;
 
@@ -329,10 +327,10 @@
             const arrow = document.createElement('span');
             arrow.className = 'hero-news-slide__read-more-icon';
             arrow.setAttribute('aria-hidden', 'true');
-            arrow.textContent = '→';
+            arrow.innerHTML = '<svg class="home-arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>';
 
             readMore.append(arrow);
-            content.append(category, title, description, readMore);
+            content.append(title, description, readMore);
             slide.append(image, content);
             return slide;
         };
