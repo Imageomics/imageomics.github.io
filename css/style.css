@@ -10,7 +10,6 @@ html {
 }
 
 body {
-    --site-notice-height: 44px;
     --color-lm-primary: #5d8095;
     --color-lm-url: #007f96;
     --color-lm-url-10: #007f961a;
@@ -119,7 +118,7 @@ a {
 }
 
 #header-placeholder {
-    min-height: calc(82px + var(--site-notice-height));
+    min-height: 82px;
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -272,6 +271,12 @@ a {
     display: grid;
     gap: 0.75rem;
     padding-top: 0.5rem;
+}
+
+.tutorial-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
 }
 
 .policy-content h2 {
@@ -1688,24 +1693,6 @@ a {
 
     .person-affiliation {
         margin-top: 0.35rem;
-    }
-
-    .person-card.is-expanded {
-        grid-column: 1 / -1;
-        grid-template-columns: minmax(7.5rem, 10rem) minmax(0, 1fr);
-        gap: 1rem;
-    }
-
-    .person-card.is-expanded .person-image-wrap {
-        grid-row: 1;
-    }
-
-    .person-card.is-expanded .person-details {
-        align-self: center;
-    }
-
-    .person-card.is-expanded .person-card-toggle {
-        grid-column: 1 / -1;
     }
 
     .person-card-toggle {
