@@ -9,6 +9,12 @@ html {
     scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
 body {
     --color-lm-primary: #5d8095;
     --color-lm-url: #007f96;

@@ -32,6 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
         .trim();
 
     const getSearchTerms = (value) => normalizeSearchValue(value).match(/[a-z0-9]+/g) || [];
+    const isNumericTerm = (term) => /^\d+$/.test(term);
+    const wholeTermPattern = (term) => `(?<![a-z0-9])${term}(?![a-z0-9])`;
 
     const getSectionLabel = (url) => {
         if (url === 'index.html') return 'Home';
@@ -75,6 +77,283 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return searchIndexPromise;
     };
+
+        const boundedEditDistance = (left, right, limit) => {
+            if (Math.abs(left.length - right.length) > limit) return limit + 1;
+            let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+
+            for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+                const current = [leftIndex];
+                let rowMinimum = current[0];
+                for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+                    const substitution = previous[rightIndex - 1] + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1);
+                    current[rightIndex] = Math.min(
+                        previous[rightIndex] + 1,
+                        current[rightIndex - 1] + 1,
+                        substitution
+                    );
+                    rowMinimum = Math.min(rowMinimum, current[rightIndex]);
+                }
+                if (rowMinimum > limit) return limit + 1;
+                previous = current;
+            }
+
+            return previous[right.length];
+        };
+
+        const findFuzzyWord = (page, term, maxDistance) => {
+            if (term.length < 4) return null;
+            const tolerance = Math.min(maxDistance, term.length >= 7 ? 2 : 1);
+            const isMatch = (word) => (
+                word.length >= 3 && boundedEditDistance(term, word, tolerance) <= tolerance
+            );
+            const titleWord = page.titleWords.find(isMatch);
+            if (titleWord) return { word: titleWord, inTitle: true };
+            const bodyWord = page.words.find(isMatch);
+            return bodyWord ? { word: bodyWord, inTitle: false } : null;
+        };
+
+        const scorePage = (page, query, terms, maxDistance) => {
+            const titleIndex = page.normalizedTitle.indexOf(query);
+            const textIndex = page.normalizedText.indexOf(query);
+            const urlIndex = page.normalizedUrl.indexOf(query);
+            const fuzzyWords = [];
+            let score = 0;
+            let hasNumericTerm = false;
+
+            if (!terms.length && titleIndex < 0 && textIndex < 0 && urlIndex < 0) return null;
+
+            for (const { term, wholeWord } of terms) {
+                if (isNumericTerm(term)) {
+                    hasNumericTerm = true;
+                    if (wholeWord.test(page.normalizedTitle)) score += 120;
+                    else if (wholeWord.test(page.normalizedText)) score += 35;
+                    else return null;
+                    continue;
+                }
+                if (wholeWord.test(page.normalizedTitle)) score += 120;
+                else if (page.normalizedTitle.includes(term)) score += 65;
+                else if (wholeWord.test(page.normalizedText)) score += 50;
+                else if (page.normalizedText.includes(term)) score += 25;
+                else {
+                    if (!maxDistance || fuzzyWords.length) return null;
+                    const fuzzyWord = findFuzzyWord(page, term, maxDistance);
+                    if (!fuzzyWord) return null;
+                    fuzzyWords.push(fuzzyWord.word);
+                    score += fuzzyWord.inTitle ? 90 : 8;
+                }
+            }
+
+            if (page.normalizedTitle === query) score += 1200;
+            else if (titleIndex === 0) score += 100;
+            else if (titleIndex > 0) score += 75;
+            if (!hasNumericTerm && urlIndex >= 0) score += 10;
+            if (textIndex >= 0) score += terms.length > 1 ? 150 : 40;
+            if (terms.length > 1 && terms.every(({ wholeWord }) => wholeWord.test(page.normalizedTitle))) score += 90;
+
+            return { page, score, fuzzyWords };
+        };
+
+        const findSearchMatches = (pages, query, terms) => {
+            const uniqueTerms = [...new Set(terms)].map((term) => ({
+                term,
+                wholeWord: new RegExp(wholeTermPattern(term))
+            }));
+            const find = (maxDistance) => pages
+                .map((page) => scorePage(page, query, uniqueTerms, maxDistance))
+                .filter(Boolean);
+            let matches = find(0);
+            if (!matches.length && terms.some((term) => !isNumericTerm(term) && term.length >= 4)) {
+                matches = find(1);
+                if (!matches.length && terms.some((term) => !isNumericTerm(term) && term.length >= 7)) matches = find(2);
+            }
+            return matches.sort((a, b) => b.score - a.score || a.page.title.localeCompare(b.page.title));
+        };
+
+        const createSnippet = (page, query, terms, fuzzyWords) => {
+            const text = page.text || '';
+            const normalizedText = page.normalizedText;
+            const numericTerms = terms.filter(isNumericTerm);
+            let matchIndex = numericTerms.length
+                ? normalizedText.search(new RegExp(numericTerms.map(wholeTermPattern).join('|')))
+                : normalizedText.indexOf(query);
+            if (matchIndex < 0) {
+                matchIndex = [...terms, ...fuzzyWords].reduce((best, term) => {
+                    const index = isNumericTerm(term)
+                        ? normalizedText.search(new RegExp(wholeTermPattern(term)))
+                        : normalizedText.indexOf(term);
+                    return index >= 0 && (best < 0 || index < best) ? index : best;
+                }, -1);
+            }
+
+            if (matchIndex < 0) matchIndex = 0;
+
+            const start = Math.max(0, matchIndex - 85);
+            const end = Math.min(text.length, matchIndex + query.length + 145);
+            return `${start ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
+        };
+
+        const appendHighlightedText = (element, text, highlights) => {
+            const escapedTerms = [...new Set(highlights.filter(Boolean))]
+                .sort((left, right) => right.length - left.length)
+                .map((term) => isNumericTerm(term)
+                    ? wholeTermPattern(term)
+                    : term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            if (!escapedTerms.length) {
+                element.textContent = text;
+                return;
+            }
+
+            const expression = new RegExp(`(${escapedTerms.join('|')})`, 'gi');
+            text.split(expression).forEach((part) => {
+                if (expression.test(part)) {
+                    const mark = document.createElement('mark');
+                    mark.textContent = part;
+                    element.append(mark);
+                } else {
+                    element.append(document.createTextNode(part));
+                }
+                expression.lastIndex = 0;
+            });
+        };
+
+
+    function initSearchPage() {
+        const form = document.getElementById('page-search-form');
+        if (!form) return;
+        const input = document.getElementById('page-search-query');
+        const status = document.getElementById('page-search-status');
+        const results = document.getElementById('page-search-results');
+        const pagination = document.getElementById('page-search-pagination');
+        const pageSize = 10;
+        let request = 0;
+
+        const renderPagination = (currentPage, pageCount) => {
+            pagination.replaceChildren();
+            pagination.hidden = pageCount < 2;
+            if (pagination.hidden) return;
+
+            const addLink = (page, label, direction) => {
+                const url = new URL(window.location.href);
+                if (page === 1) url.searchParams.delete('page');
+                else url.searchParams.set('page', page);
+                const link = document.createElement('a');
+                link.href = url.href;
+                link.textContent = label;
+                link.setAttribute('aria-label', direction ? `${label} page` : `Page ${page}`);
+                if (direction) link.rel = direction;
+                if (page === currentPage) link.setAttribute('aria-current', 'page');
+                pagination.append(link);
+            };
+
+            if (currentPage > 1) addLink(currentPage - 1, 'Previous', 'prev');
+            const pageNumbers = pageCount <= 5
+                ? Array.from({ length: pageCount }, (_, index) => index + 1)
+                : [...new Set([1, currentPage - 1, currentPage, currentPage + 1, pageCount])]
+                    .filter((page) => page >= 1 && page <= pageCount);
+            pageNumbers.forEach((page, index) => {
+                if (index && page > pageNumbers[index - 1] + 1) {
+                    const gap = document.createElement('span');
+                    gap.textContent = '…';
+                    gap.setAttribute('aria-hidden', 'true');
+                    pagination.append(gap);
+                }
+                addLink(page, String(page));
+            });
+            if (currentPage < pageCount) addLink(currentPage + 1, 'Next', 'next');
+        };
+
+        const renderResults = (matches, currentPage, query, terms) => {
+            const start = (currentPage - 1) * pageSize;
+            results.start = start + 1;
+            matches.slice(start, start + pageSize).forEach(({ page, fuzzyWords }) => {
+                const item = document.createElement('li');
+                const section = document.createElement('p');
+                section.className = 'search-result-section';
+                section.textContent = page.section;
+                const heading = document.createElement('h2');
+                const link = document.createElement('a');
+                link.href = new URL(page.url, siteRootUrl).href;
+                appendHighlightedText(link, page.title, [query, ...terms, ...fuzzyWords]);
+                heading.append(link);
+                const snippet = document.createElement('p');
+                appendHighlightedText(snippet, createSnippet(page, query, terms, fuzzyWords), [query, ...terms, ...fuzzyWords]);
+                item.append(section, heading, snippet);
+                results.append(item);
+            });
+        };
+
+        const search = async (focusResults = false) => {
+            const currentRequest = ++request;
+            const rawQuery = input.value.trim();
+            const query = normalizeSearchValue(rawQuery);
+            const terms = getSearchTerms(query);
+            results.replaceChildren();
+            pagination.hidden = true;
+            if (!query) {
+                results.setAttribute('aria-busy', 'false');
+                status.textContent = 'Enter a keyword to search across the Imageomics website.';
+                return;
+            }
+            status.textContent = 'Searching…';
+            results.setAttribute('aria-busy', 'true');
+            try {
+                const pages = await loadSearchIndex();
+                if (currentRequest !== request) return;
+                const matches = findSearchMatches(pages, query, terms);
+                const pageCount = Math.ceil(matches.length / pageSize);
+                const url = new URL(window.location.href);
+                const requestedPage = Number(url.searchParams.get('page') || 1);
+                const currentPage = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= pageCount
+                    ? requestedPage
+                    : 1;
+                if (currentPage === 1 && url.searchParams.has('page')) {
+                    url.searchParams.delete('page');
+                    window.history.replaceState(window.history.state, '', url);
+                }
+                const first = (currentPage - 1) * pageSize + 1;
+                const last = Math.min(currentPage * pageSize, matches.length);
+                status.textContent = matches.length
+                    ? pageCount > 1
+                        ? `Results ${first}–${last} of ${matches.length} for “${rawQuery}”`
+                        : `${matches.length} result${matches.length === 1 ? '' : 's'} for “${rawQuery}”`
+                    : `No results for “${rawQuery}”. Try a different keyword or a shorter phrase.`;
+                renderResults(matches, currentPage, query, terms);
+                renderPagination(currentPage, pageCount);
+                if (focusResults) status.focus();
+            } catch (error) {
+                if (currentRequest !== request) return;
+                status.textContent = 'Search is temporarily unavailable. Please try again.';
+            } finally {
+                if (currentRequest === request) results.setAttribute('aria-busy', 'false');
+            }
+        };
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const url = new URL(window.location.href);
+            if (input.value.trim()) url.searchParams.set('q', input.value.trim());
+            else url.searchParams.delete('q');
+            url.searchParams.delete('page');
+            window.history.pushState({}, '', url);
+            search();
+        });
+        const readQuery = () => {
+            input.value = new URLSearchParams(window.location.search).get('q') || '';
+            search();
+        };
+        pagination.addEventListener('click', (event) => {
+            const link = event.target.closest('a');
+            if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+            event.preventDefault();
+            if (link.hasAttribute('aria-current')) return;
+            window.history.pushState({}, '', link.href);
+            input.value = new URL(link.href).searchParams.get('q') || '';
+            search(true);
+        });
+        window.addEventListener('popstate', readQuery);
+        readQuery();
+    }
+    initSearchPage();
 
     function initSearchUI() {
         const searchContainer = document.getElementById('searchContainer');
@@ -122,112 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
             status.textContent = message;
             searchResults.replaceChildren(status);
             showResults();
-        };
-
-        const boundedEditDistance = (left, right, limit) => {
-            if (Math.abs(left.length - right.length) > limit) return limit + 1;
-            let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
-
-            for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
-                const current = [leftIndex];
-                let rowMinimum = current[0];
-                for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
-                    const substitution = previous[rightIndex - 1] + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1);
-                    current[rightIndex] = Math.min(
-                        previous[rightIndex] + 1,
-                        current[rightIndex - 1] + 1,
-                        substitution
-                    );
-                    rowMinimum = Math.min(rowMinimum, current[rightIndex]);
-                }
-                if (rowMinimum > limit) return limit + 1;
-                previous = current;
-            }
-
-            return previous[right.length];
-        };
-
-        const findFuzzyWord = (page, term) => {
-            if (term.length < 4) return null;
-            const tolerance = term.length >= 7 ? 2 : 1;
-            const isMatch = (word) => (
-                word.length >= 3 && boundedEditDistance(term, word, tolerance) <= tolerance
-            );
-            const titleWord = page.titleWords.find(isMatch);
-            if (titleWord) return { word: titleWord, inTitle: true };
-            const bodyWord = page.words.find(isMatch);
-            return bodyWord ? { word: bodyWord, inTitle: false } : null;
-        };
-
-        const scorePage = (page, query, terms) => {
-            const titleIndex = page.normalizedTitle.indexOf(query);
-            const textIndex = page.normalizedText.indexOf(query);
-            const urlIndex = page.normalizedUrl.indexOf(query);
-            const fuzzyWords = [];
-            let score = 0;
-
-            if (!terms.length && titleIndex < 0 && textIndex < 0 && urlIndex < 0) return null;
-
-            for (const term of terms) {
-                if (page.normalizedTitle.includes(term)) score += 120;
-                else if (page.normalizedUrl.includes(term)) score += 70;
-                else if (page.normalizedText.includes(term)) score += 35;
-                else {
-                    const fuzzyWord = findFuzzyWord(page, term);
-                    if (!fuzzyWord) return null;
-                    fuzzyWords.push(fuzzyWord.word);
-                    score += fuzzyWord.inTitle ? 90 : 8;
-                }
-            }
-
-            if (page.normalizedTitle === query) score += 1200;
-            else if (titleIndex === 0) score += 700;
-            else if (titleIndex > 0) score += 480;
-            if (urlIndex >= 0) score += 220;
-            if (textIndex >= 0) score += 180;
-            if (terms.length > 1 && terms.every((term) => page.normalizedTitle.includes(term))) score += 260;
-
-            return { page, score, fuzzyWords };
-        };
-
-        const createSnippet = (page, query, terms, fuzzyWords) => {
-            const text = page.text || '';
-            const normalizedText = page.normalizedText;
-            let matchIndex = normalizedText.indexOf(query);
-            if (matchIndex < 0) {
-                matchIndex = [...terms, ...fuzzyWords].reduce((best, term) => {
-                    const index = normalizedText.indexOf(term);
-                    return index >= 0 && (best < 0 || index < best) ? index : best;
-                }, -1);
-            }
-
-            if (matchIndex < 0) matchIndex = 0;
-
-            const start = Math.max(0, matchIndex - 85);
-            const end = Math.min(text.length, matchIndex + query.length + 145);
-            return `${start ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
-        };
-
-        const appendHighlightedText = (element, text, highlights) => {
-            const escapedTerms = [...new Set(highlights.filter(Boolean))]
-                .sort((left, right) => right.length - left.length)
-                .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-            if (!escapedTerms.length) {
-                element.textContent = text;
-                return;
-            }
-
-            const expression = new RegExp(`(${escapedTerms.join('|')})`, 'gi');
-            text.split(expression).forEach((part) => {
-                if (expression.test(part)) {
-                    const mark = document.createElement('mark');
-                    mark.textContent = part;
-                    element.append(mark);
-                } else {
-                    element.append(document.createTextNode(part));
-                }
-                expression.lastIndex = 0;
-            });
         };
 
         const renderResults = (matches, query, terms) => {
@@ -321,10 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pages = await loadSearchIndex();
                 if (request !== searchRequest) return;
                 const terms = getSearchTerms(query);
-                const matches = pages
-                    .map((page) => scorePage(page, query, terms))
-                    .filter(Boolean)
-                    .sort((left, right) => right.score - left.score || left.page.title.localeCompare(right.page.title));
+                const matches = findSearchMatches(pages, query, terms);
 
                 renderResults(matches, query, terms);
             } catch (error) {
@@ -347,11 +517,13 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             const links = getResultLinks();
             const currentQuery = normalizeSearchValue(searchBar.value);
-            if (links.length && currentQuery === renderedQuery) {
+            if (activeResultIndex >= 0 && links.length && currentQuery === renderedQuery) {
                 links[activeResultIndex >= 0 ? activeResultIndex : 0].click();
             } else if (searchBar.value.trim()) {
                 window.clearTimeout(searchTimer);
-                runSearch();
+                const target = new URL('html/search.html', siteRootUrl);
+                target.searchParams.set('q', searchBar.value.trim());
+                window.location.assign(target.href);
             } else {
                 searchBar.focus();
             }
@@ -565,10 +737,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 e.preventDefault();
-                const shouldOpen = !dropdown.classList.contains('is-open');
-                closeDesktopDropdowns(dropdown);
-                dropdown.classList.toggle('is-open', shouldOpen);
-                link.setAttribute('aria-expanded', String(shouldOpen));
+                // Hover may already have opened this dropdown before the click.
+                openDesktopDropdown(dropdown);
             });
 
             link.addEventListener('keydown', function(e) {
