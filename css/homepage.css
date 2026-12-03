@@ -569,6 +569,10 @@
     line-height: 0.92;
 }
 
+.home-hero h1 > span {
+    white-space: nowrap;
+}
+
 .home-hero__intro {
     max-width: 590px;
     margin: clamp(2rem, 5vw, 3.25rem) 0 1.75rem;
@@ -1414,7 +1418,7 @@
     }
 
     .home-hero h1 {
-        font-size: clamp(2.5rem, 16vw, 5.5rem);
+        font-size: clamp(1.5rem, 8vw, 3.5rem);
         overflow-wrap: normal;
         word-break: normal;
     }
