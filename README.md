@@ -4,15 +4,13 @@ Repository to host the Imageomics Institute's website. The Imageomics Institute 
 
 ## Local Hosting
 
-Build the static site and serve its generated clean URLs:
+To host the website locally, navigate to the root of the repository and run:
 
 ```bash
-npm run preview
+python -m http.server 8080
 ```
 
-Open <http://127.0.0.1:5500/>. VS Code Go Live is also configured to serve `_site/`;
-run `npm run build` before starting it. See [clean URL maintenance, validation,
-deployment, and rollback](docs/clean-urls.md).
+Then open <http://[::]:8080/> in your browser of choice.
 
 ## Acknowledgments
 
