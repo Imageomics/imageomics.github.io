@@ -1,9 +1,12 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readRoutes, origin as siteOrigin } from './site-routes.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outputPath = path.join(projectRoot, 'data', 'search-index.json');
+const outputPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(projectRoot, 'data', 'search-index.json');
+const routes = await readRoutes();
+const canonicalSources = new Map([...routes.values()].filter((route) => !route.alias).map((route) => [route.url, route.source.slice(1)]));
 const structuredContentPaths = [
     path.join(projectRoot, 'data', 'events.json'),
     path.join(projectRoot, 'data', 'news.json')
@@ -110,19 +113,20 @@ for (const filePath of htmlFiles.sort()) {
     const relativePath = path.relative(projectRoot, filePath).split(path.sep).join('/');
     const html = await readFile(filePath, 'utf8');
     markupByUrl.set(relativePath, html);
-    if (excludedPaths.has(relativePath)) continue;
+    if (excludedPaths.has(relativePath) || routes.get('/' + relativePath)?.alias) continue;
 
     documents.push(extractDocument(html, relativePath));
 }
 
-const siteOrigin = 'https://imageomics.org';
 function resolvePageUrl(value, sourcePath) {
     try {
         const url = new URL(decodeEntities(value), `${siteOrigin}/${sourcePath}`);
         if (url.origin !== siteOrigin) return null;
         let pagePath = decodeURIComponent(url.pathname).replace(/^\/+/, '');
         if (!pagePath || pagePath.endsWith('/')) pagePath += 'index.html';
-        return markupByUrl.has(pagePath) ? pagePath : null;
+        const route = routes.get('/' + pagePath);
+        const clean = route ? route.target : url.pathname;
+        return canonicalSources.get(clean) || (markupByUrl.has(pagePath) ? pagePath : null);
     } catch {
         return null;
     }
@@ -176,6 +180,7 @@ while (pending.length) {
     pending.push(...(listingLinks.get(pagePath) || []));
 }
 
-const linkedDocuments = documents.filter((document) => reachable.has(document.url));
+const linkedDocuments = documents.filter((document) => reachable.has(document.url))
+    .map((document) => ({ ...document, url: routes.get('/' + document.url).target }));
 await writeFile(outputPath, `${JSON.stringify(linkedDocuments)}\n`, 'utf8');
 console.log(`Indexed ${linkedDocuments.length} linked HTML pages in ${path.relative(projectRoot, outputPath)}; excluded ${documents.length - linkedDocuments.length} unlinked pages.`);
