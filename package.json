@@ -5,7 +5,6 @@
     "build:search": "node scripts/build-search-index.mjs",
     "validate:events": "node scripts/validate-events.mjs",
     "validate:urls": "node scripts/validate-site.mjs",
-    "test:urls": "node --test scripts/clean-urls.test.mjs",
-    "preview": "npm run build && node scripts/preview-site.mjs"
+    "test:urls": "node --test scripts/clean-urls.test.mjs"
   }
 }
