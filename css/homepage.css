@@ -920,20 +920,30 @@
     color: #fff;
 }
 
+.persona-resources__heading {
+    margin: 0 auto clamp(2rem, 4vw, 3rem);
+    text-align: center;
+    font-family: 'Figtree', sans-serif;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+}
+
 .persona-resource-links {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(1.25rem, 4vw, 3.5rem);
-    max-width: 960px;
+    max-width: 1120px;
     margin: 0 auto;
 }
 
 .persona-resource-card {
     position: relative;
-    min-height: 335px;
+    min-height: 300px;
     display: flex;
     flex-direction: column;
-    padding: clamp(1.75rem, 3vw, 2.5rem);
+    padding: clamp(1.5rem, 2.5vw, 2rem);
     border: 2px solid var(--home-blue);
     background: #ffffff;
     color: var(--home-ink);
@@ -943,6 +953,15 @@
 .persona-resource-card:focus-visible {
     outline: 3px solid #b6e66f;
     outline-offset: 3px;
+}
+
+.persona-resource-card__image {
+    display: block;
+    width: 100%;
+    height: clamp(160px, 20vw, 220px);
+    margin-bottom: 1.25rem;
+    object-fit: contain;
+    background: #fff;
 }
 
 .persona-resource-card__icon {
@@ -962,8 +981,8 @@
 }
 
 .persona-resource-card small {
-    max-width: calc(100% - 4rem);
-    margin-bottom: 3rem;
+    max-width: 100%;
+    margin-bottom: 0.75rem;
     color: #516873;
     font-size: 0.76rem;
     font-weight: 800;
@@ -1441,7 +1460,7 @@
     }
 
     .persona-resource-card {
-        min-height: 310px;
+        min-height: 280px;
     }
 
     .persona-demo-grid {
