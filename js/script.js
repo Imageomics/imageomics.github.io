@@ -36,8 +36,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const wholeTermPattern = (term) => `(?<![a-z0-9])${term}(?![a-z0-9])`;
 
     const getSectionLabel = (url) => {
-        if (url === '/') return 'Home';
-        const section = url.split('/')[1] || '';
+        if (url === '/' || url === 'index.html') return 'Home';
+        const section = url.replace(/^\/?html\//, '').replace(/^\//, '').split('/')[0].replace(/\.html$/, '');
         return {
             about: 'About',
             conference: 'Conference',
@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 section.textContent = page.section;
                 const path = document.createElement('span');
                 path.className = 'search-result-path';
-                path.textContent = page.url === '/' ? 'imageomics.org' : page.url;
+                path.textContent = page.url === '/' || page.url === 'index.html' ? 'imageomics.org' : page.url.replace(/^html\//, '').replace(/\.html$/, '');
                 meta.append(section, path);
 
                 const title = document.createElement('div');
@@ -521,7 +521,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 links[activeResultIndex >= 0 ? activeResultIndex : 0].click();
             } else if (searchBar.value.trim()) {
                 window.clearTimeout(searchTimer);
-                const target = new URL('search/', siteRootUrl);
+                const target = new URL(window.ImageomicsUrls ? 'search/' : 'html/search.html', siteRootUrl);
                 target.searchParams.set('q', searchBar.value.trim());
                 window.location.assign(target.href);
             } else {
@@ -821,12 +821,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!navMenu) return;
 
         const currentUrl = new URL(window.location.href);
-        const currentPath = currentUrl.pathname.replace(/\/index\.html$/, '/');
+        const normalizeNavPath = (pathname) => pathname.replace(/^\/html\//, '/').replace(/\/index\.html$/, '/').replace(/\.html$/, '/');
+        const currentPath = normalizeNavPath(currentUrl.pathname);
         const links = navMenu.querySelectorAll('a[href]');
 
         const getLinkPath = (link) => {
             const linkUrl = new URL(link.getAttribute('href'), window.location.href);
-            return linkUrl.pathname.replace(/\/index\.html$/, '/');
+            return normalizeNavPath(linkUrl.pathname);
         };
 
         links.forEach((link) => {

@@ -13,7 +13,15 @@
         const url = new URL(value, 'https://imageomics.org/html/');
         return cleanPath(url.pathname) + url.search + url.hash;
     }
-    const api = { cleanPath, page };
+    function normalizeIndex(location) {
+        if (location.pathname.endsWith('/index.html')) {
+            location.replace(location.pathname.slice(0, -10) + location.search + location.hash);
+        }
+    }
+    const api = { cleanPath, page, normalizeIndex };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
-    else root.ImageomicsUrls = api;
+    else {
+        root.ImageomicsUrls = api;
+        normalizeIndex(root.location);
+    }
 })(typeof window === 'undefined' ? globalThis : window);

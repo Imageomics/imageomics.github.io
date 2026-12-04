@@ -5,6 +5,7 @@ import { readRoutes, origin as siteOrigin } from './site-routes.mjs';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(projectRoot, 'data', 'search-index.json');
+const cleanUrls = Boolean(process.argv[2]);
 const routes = await readRoutes();
 const canonicalSources = new Map([...routes.values()].filter((route) => !route.alias).map((route) => [route.url, route.source.slice(1)]));
 const structuredContentPaths = [
@@ -181,6 +182,6 @@ while (pending.length) {
 }
 
 const linkedDocuments = documents.filter((document) => reachable.has(document.url))
-    .map((document) => ({ ...document, url: routes.get('/' + document.url).target }));
+    .map((document) => ({ ...document, url: cleanUrls ? routes.get('/' + document.url).target : document.url }));
 await writeFile(outputPath, `${JSON.stringify(linkedDocuments)}\n`, 'utf8');
 console.log(`Indexed ${linkedDocuments.length} linked HTML pages in ${path.relative(projectRoot, outputPath)}; excluded ${documents.length - linkedDocuments.length} unlinked pages.`);
