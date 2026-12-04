@@ -41,7 +41,7 @@ for (const route of routes.values()) {
             if (!/\b(?:property|name)=["'](?:og:url|twitter:url)["']/i.test(tag)) return tag;
             return tag.replace(/\bcontent=(["'])(.*?)\1/i, `content="${origin}${route.url}"`);
         });
-        html = html.replace(/<head\b[^>]*>/i, (head) => `${head}\n    <script src="/js/site-urls.js"></script>\n    <script>if (location.pathname.endsWith('/index.html')) location.replace(location.pathname.slice(0, -10) + location.search + location.hash);</script>`);
+        html = html.replace(/<head\b[^>]*>/i, (head) => `${head}\n    <script src="/js/site-urls.js"></script>`);
         html = html.replace('</head>', `    <link rel="canonical" href="${origin}${route.url}" />\n</head>`);
         await write(destination, html);
         if (route.url !== '/search/') locations.push(origin + route.url);

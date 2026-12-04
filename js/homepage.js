@@ -57,7 +57,7 @@
 
     function getPageUrl(item) {
         if (/^https?:\/\//.test(item.url || '')) return item.url;
-        return window.ImageomicsUrls.page(item.url);
+        return window.ImageomicsUrls?.page(item.url) || `html/${String(item.url || '').replace(/^\/?html\//, '')}`;
     }
 
     function makeSnippet(value, maximumLength = 135) {
@@ -180,7 +180,7 @@
             category: 'Save the date · May 24–26, 2027',
             title: '2027 Imageomics Conference',
             description: 'Mark your calendars for the 2027 Imageomics Conference, taking place May 24–26, 2027, at The Ohio State University in Columbus, Ohio!',
-            url: '/events/2027-imageomics-conference/',
+            url: 'events/2027-imageomics-conference.html',
             image: 'images/events-images/imageomics-conference-2027-save-the-date.png',
             imageFit: 'contain',
             cta: 'View conference details'
@@ -214,7 +214,7 @@
             category: 'Conference and workshop',
             title: 'FloraPalooza 2026',
             description: 'A collaborative workshop exploring how plant imagery can answer biological and ecological questions at scale.',
-            url: '/news/florapalooza-2026/',
+            url: 'news/florapalooza-2026.html',
             image: 'images/news-images/florapalooza-2026.png',
             imageFit: 'contain',
             cta: 'Explore the workshop'
@@ -236,8 +236,9 @@
 
         if (!upcomingEvent) return [...featuredItems];
 
-        const conference = featuredItems.find((item) => item.url === '/events/2027-imageomics-conference/');
-        if (upcomingEvent.url === conference?.url) return [...featuredItems];
+        const conference = featuredItems.find((item) => item.url === 'events/2027-imageomics-conference.html');
+        const comparableUrl = (url) => window.ImageomicsUrls?.page(url) || url;
+        if (comparableUrl(upcomingEvent.url) === comparableUrl(conference?.url)) return [...featuredItems];
 
         return [
             ...(conference ? [conference] : []),
@@ -275,7 +276,7 @@
 
         const getStoryUrl = (story) => {
             if (/^https?:\/\//.test(story.url || '')) return story.url;
-            return window.ImageomicsUrls.page(story.url);
+            return window.ImageomicsUrls?.page(story.url) || `html/${String(story.url || '').replace(/^\/?html\//, '')}`;
         };
 
         const createSlide = (story, isClone = false) => {

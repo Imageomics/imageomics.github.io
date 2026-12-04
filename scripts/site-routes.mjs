@@ -50,6 +50,7 @@ export async function readRoutes(projectRoot = root) {
         return final(next, visited) + route.alias.search + route.alias.hash;
     }
     for (const route of routes.values()) route.target = final(route);
+    routes.byClean = byClean;
     return routes;
 }
 export function rewriteUrl(value, source, routes) {
@@ -59,7 +60,7 @@ export function rewriteUrl(value, source, routes) {
     const url = new URL(decoded, origin + source);
     if (url.origin !== origin) return value;
     const pagePath = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
-    const route = routes.get(pagePath) || [...routes.values()].find((entry) => entry.url === url.pathname);
+    const route = routes.get(pagePath) || routes.byClean.get(url.pathname);
     const target = route ? new URL(route.target, origin) : url;
     const rewritten = target.pathname + (url.search || target.search) + (url.hash || target.hash);
     return /^https?:/i.test(value) ? origin + rewritten : rewritten;

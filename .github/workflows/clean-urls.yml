@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: 'Publish the validated clean-URL site (requires approved Pages setup)'
+        description: 'Publish _site only after an approved switch to Pages GitHub Actions'
         type: boolean
         default: false
 
@@ -34,6 +34,7 @@ jobs:
         with:
           path: _site
 
+  # Raw main/root publication remains supported until an approved Pages cutover.
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
     needs: build

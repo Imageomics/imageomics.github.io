@@ -37,6 +37,7 @@ test('new source files are discovered and existing aliases resolve in one hop', 
     assert.equal(routes.get('/html/future/page.html').url, '/future/page/');
     assert.equal(routes.get('/html/older.html').target, '/future/page/');
     assert.equal(rewriteUrl('older.html?q=ai&amp;page=2#section', '/html/news.html', routes), '/future/page/?q=ai&page=2#section');
+    assert.equal(rewriteUrl('/future/page/?q=ai#s', '/index.html', routes), '/future/page/?q=ai#s');
     assert.equal(rewriteUrl('//imageomics.org/html/older.html', '/index.html', routes), '/future/page/');
     assert.equal(rewriteUrl('../images/x.png', '/html/news.html', routes), '/images/x.png');
     assert.equal(rewriteUrl('https://external.org/news.html', '/index.html', routes), 'https://external.org/news.html');
@@ -68,12 +69,18 @@ test('legacy redirects preserve queries/fragments and never loop', async () => {
     }
 });
 test('explicit index.html bookmarks normalize to directory URLs', async () => {
-    const html = await readFile(path.join(root, '_site/index.html'), 'utf8');
-    const code = html.match(/<script>(if \(location.pathname[\s\S]*?)<\/script>/)[1];
     for (const pathname of ['/index.html', '/news/index.html', '/about/vision/index.html']) {
         let replacement;
         const location = { pathname, search: '?from=bookmark', hash: '#section', replace(value) { replacement = value; } };
-        vm.runInNewContext(code, { location });
+        urls.normalizeIndex(location);
         assert.equal(replacement, pathname.slice(0, -10) + '?from=bookmark#section');
+    }
+});
+test('tracked search index works when publishing the repository root', async () => {
+    const pages = JSON.parse(await readFile(path.join(root, 'data/search-index.json'), 'utf8'));
+    assert(pages.length > 0);
+    for (const page of pages) {
+        assert(!page.url.startsWith('/') && page.url.endsWith('.html'), `Source index must use source paths: ${page.url}`);
+        await readFile(path.join(root, page.url));
     }
 });

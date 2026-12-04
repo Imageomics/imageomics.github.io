@@ -2,7 +2,7 @@
 (function() {
     'use strict';
 
-    const COMPONENT_CACHE_VERSION = 'clean-urls-1';
+    const COMPONENT_CACHE_VERSION = 'clean-urls-2';
 
     const script = document.querySelector('script[src*="js/load-components.js"]');
     const siteRoot = new URL('../', script?.src || new URL('/js/load-components.js', window.location.href));
@@ -38,6 +38,16 @@
         }
 
         target.innerHTML = html;
+        // Source fragments use root-relative authoring paths; generated fragments
+        // already have absolute paths. Both must work from nested pages.
+        target.querySelectorAll('[href], [src]').forEach((element) => {
+            for (const attribute of ['href', 'src']) {
+                const value = element.getAttribute(attribute);
+                if (!value || /^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(value)) continue;
+                const url = new URL(value, siteRoot);
+                element.setAttribute(attribute, url.pathname + url.search + url.hash);
+            }
+        });
 
         if (targetId === 'header-placeholder') {
             if (typeof window.initHamburger === 'function') {
