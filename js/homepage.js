@@ -57,7 +57,7 @@
 
     function getPageUrl(item) {
         if (/^https?:\/\//.test(item.url || '')) return item.url;
-        return `html/${String(item.url || '').replace(/^\/?html\//, '')}`;
+        return window.ImageomicsUrls.page(item.url);
     }
 
     function makeSnippet(value, maximumLength = 135) {
@@ -180,7 +180,7 @@
             category: 'Save the date · May 24–26, 2027',
             title: '2027 Imageomics Conference',
             description: 'Mark your calendars for the 2027 Imageomics Conference, taking place May 24–26, 2027, at The Ohio State University in Columbus, Ohio!',
-            url: 'events/2027-imageomics-conference.html',
+            url: '/events/2027-imageomics-conference/',
             image: 'images/events-images/imageomics-conference-2027-save-the-date.png',
             imageFit: 'contain',
             cta: 'View conference details'
@@ -214,7 +214,7 @@
             category: 'Conference and workshop',
             title: 'FloraPalooza 2026',
             description: 'A collaborative workshop exploring how plant imagery can answer biological and ecological questions at scale.',
-            url: 'news/florapalooza-2026.html',
+            url: '/news/florapalooza-2026/',
             image: 'images/news-images/florapalooza-2026.png',
             imageFit: 'contain',
             cta: 'Explore the workshop'
@@ -236,7 +236,7 @@
 
         if (!upcomingEvent) return [...featuredItems];
 
-        const conference = featuredItems.find((item) => item.url === 'events/2027-imageomics-conference.html');
+        const conference = featuredItems.find((item) => item.url === '/events/2027-imageomics-conference/');
         if (upcomingEvent.url === conference?.url) return [...featuredItems];
 
         return [
@@ -275,7 +275,7 @@
 
         const getStoryUrl = (story) => {
             if (/^https?:\/\//.test(story.url || '')) return story.url;
-            return `html/${String(story.url || '').replace(/^\/?html\//, '')}`;
+            return window.ImageomicsUrls.page(story.url);
         };
 
         const createSlide = (story, isClone = false) => {
