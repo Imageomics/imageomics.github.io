@@ -57,7 +57,7 @@
 
     function getPageUrl(item) {
         if (/^https?:\/\//.test(item.url || '')) return item.url;
-        return `html/${String(item.url || '').replace(/^\/?html\//, '')}`;
+        return window.ImageomicsUrls?.page(item.url) || `html/${String(item.url || '').replace(/^\/?html\//, '')}`;
     }
 
     function makeSnippet(value, maximumLength = 135) {
@@ -237,7 +237,8 @@
         if (!upcomingEvent) return [...featuredItems];
 
         const conference = featuredItems.find((item) => item.url === 'events/2027-imageomics-conference.html');
-        if (upcomingEvent.url === conference?.url) return [...featuredItems];
+        const comparableUrl = (url) => window.ImageomicsUrls?.page(url) || url;
+        if (comparableUrl(upcomingEvent.url) === comparableUrl(conference?.url)) return [...featuredItems];
 
         return [
             ...(conference ? [conference] : []),
@@ -275,7 +276,7 @@
 
         const getStoryUrl = (story) => {
             if (/^https?:\/\//.test(story.url || '')) return story.url;
-            return `html/${String(story.url || '').replace(/^\/?html\//, '')}`;
+            return window.ImageomicsUrls?.page(story.url) || `html/${String(story.url || '').replace(/^\/?html\//, '')}`;
         };
 
         const createSlide = (story, isClone = false) => {

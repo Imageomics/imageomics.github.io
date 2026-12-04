@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let eventItems;
     try {
-        const response = await fetch("../data/events.json");
+        const response = await fetch("/data/events.json");
         if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 
         eventItems = await response.json();
@@ -96,7 +96,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const COURSE_SESSION_URL_MARKER = 'ai-and-ecology-course-';
-    const COURSE_SERIES_URL = 'tools-resources/experiential-introduction-ai-ecology-course-2026-2027.html';
+    const COURSE_SERIES_URL = window.ImageomicsUrls
+        ? '/tools-resources/experiential-introduction-ai-ecology-course-2026-2027/'
+        : 'tools-resources/experiential-introduction-ai-ecology-course-2026-2027.html';
+    const CONFERENCE_URL = window.ImageomicsUrls
+        ? '/events/2027-imageomics-conference/'
+        : 'events/2027-imageomics-conference.html';
     const FEATURED_UPCOMING_WINDOW_DAYS = 14;
     const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -156,7 +161,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const today = getToday();
         const featureCandidates = items.flatMap((item) => item.seriesItems?.length ? item.seriesItems : [item]);
         const conference = featureCandidates.find((item) =>
-            item.url === 'events/2027-imageomics-conference.html' && !isPastEvent(item));
+            item.url === CONFERENCE_URL && !isPastEvent(item));
         if (conference) {
             return { item: conference, status: 'Save the Date!' };
         }

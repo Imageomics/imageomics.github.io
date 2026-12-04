@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let unsortedNewsItems;
     try {
-        const response = await fetch("../data/news.json");
+        const response = await fetch("/data/news.json");
         if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 
         unsortedNewsItems = await response.json();
