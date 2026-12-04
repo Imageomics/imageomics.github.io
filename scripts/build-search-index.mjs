@@ -10,6 +10,7 @@ const structuredContentPaths = [
 ];
 const excludedPaths = new Set([
     'html/components/conference-registration-popup.html',
+    'html/search.html',
     'html/components/footer.html',
     'html/components/header.html'
 ]);
@@ -104,20 +105,42 @@ const htmlFiles = [
 ];
 
 const documents = [];
+const markupByUrl = new Map();
 for (const filePath of htmlFiles.sort()) {
     const relativePath = path.relative(projectRoot, filePath).split(path.sep).join('/');
+    const html = await readFile(filePath, 'utf8');
+    markupByUrl.set(relativePath, html);
     if (excludedPaths.has(relativePath)) continue;
 
-    const html = await readFile(filePath, 'utf8');
     documents.push(extractDocument(html, relativePath));
 }
 
+const siteOrigin = 'https://imageomics.org';
+function resolvePageUrl(value, sourcePath) {
+    try {
+        const url = new URL(decodeEntities(value), `${siteOrigin}/${sourcePath}`);
+        if (url.origin !== siteOrigin) return null;
+        let pagePath = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+        if (!pagePath || pagePath.endsWith('/')) pagePath += 'index.html';
+        return markupByUrl.has(pagePath) ? pagePath : null;
+    } catch {
+        return null;
+    }
+}
+
+// Shared navigation uses paths relative to the site root. JSON listings also
+// create real links, so their detail pages participate in the same traversal.
+const listingLinks = new Map();
 const documentsByUrl = new Map(documents.map((document) => [document.url, document]));
 for (const contentPath of structuredContentPaths) {
     const records = JSON.parse(await readFile(contentPath, 'utf8'));
+    const listingPage = `html/${path.basename(contentPath, '.json')}.html`;
+    const links = [];
+    listingLinks.set(listingPage, links);
     for (const record of records) {
         if (!record.url) continue;
-        const documentUrl = `html/${String(record.url).replace(/^(\.\.\/)+/, '').replace(/^\/+/, '')}`;
+        const documentUrl = resolvePageUrl(String(record.url), listingPage);
+        if (documentUrl) links.push(documentUrl);
         const document = documentsByUrl.get(documentUrl);
         if (!document) continue;
 
@@ -136,5 +159,23 @@ for (const contentPath of structuredContentPaths) {
     }
 }
 
-await writeFile(outputPath, `${JSON.stringify(documents)}\n`, 'utf8');
-console.log(`Indexed ${documents.length} HTML pages in ${path.relative(projectRoot, outputPath)}.`);
+const reachable = new Set();
+const pending = ['index.html', 'html/components/header.html', 'html/components/footer.html'];
+while (pending.length) {
+    const pagePath = pending.pop();
+    if (reachable.has(pagePath) || !markupByUrl.has(pagePath)) continue;
+    reachable.add(pagePath);
+    const html = markupByUrl.get(pagePath)
+        .replace(/<!--([\s\S]*?)-->/g, '')
+        .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    const sourcePath = pagePath.startsWith('html/components/') ? 'index.html' : pagePath;
+    for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+        const target = resolvePageUrl(match[1] ?? match[2] ?? match[3], sourcePath);
+        if (target) pending.push(target);
+    }
+    pending.push(...(listingLinks.get(pagePath) || []));
+}
+
+const linkedDocuments = documents.filter((document) => reachable.has(document.url));
+await writeFile(outputPath, `${JSON.stringify(linkedDocuments)}\n`, 'utf8');
+console.log(`Indexed ${linkedDocuments.length} linked HTML pages in ${path.relative(projectRoot, outputPath)}; excluded ${documents.length - linkedDocuments.length} unlinked pages.`);
