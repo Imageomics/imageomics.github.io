@@ -12,7 +12,7 @@ Repository to host the Imageomics Institute's website. The Imageomics Institute 
 npm run dev
 ```
 
-Then open <http://localhost:8080/> in your browser (if port 8080 is busy, the terminal will show the address it used instead). 
+Then open <http://localhost:8080/> in your browser (if port 8080 is busy, the terminal will show the address it used instead).
 
 Leave the terminal running while you work. Each time you save a file, the site rebuilds and the browser page reloads on its own. If a change breaks the build, the browser shows an error message explaining what went wrong; fix the file, save, and the page recovers. Press `Ctrl+C` in the terminal to stop.
 
