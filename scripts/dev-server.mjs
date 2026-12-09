@@ -83,8 +83,8 @@ async function handle(request, response) {
         request.on('close', () => clients.delete(response));
         return;
     }
-    // Wait for any running build so pages are never served half-built.
-    if (building) await building;
+    // Wait for any running build (and any follow-up build it queues) so pages are never served partially built.
+    while (building) await building;
     if (buildError) {
         response.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
         return response.end(errorPage(buildError));
