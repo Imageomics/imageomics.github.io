@@ -38,8 +38,6 @@
         }
 
         target.innerHTML = html;
-        // Source fragments use root-relative authoring paths; generated fragments
-        // already have absolute paths. Both must work from nested pages.
         target.querySelectorAll('[href], [src]').forEach((element) => {
             for (const attribute of ['href', 'src']) {
                 const value = element.getAttribute(attribute);
