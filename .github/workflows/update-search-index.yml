@@ -8,6 +8,8 @@ on:
       - "data/events.json"
       - "data/news.json"
       - "scripts/build-search-index.mjs"
+      - "scripts/site-routes.mjs"
+      - "js/site-urls.js"
 
 permissions:
   contents: write

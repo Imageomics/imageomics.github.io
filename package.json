@@ -1,8 +1,11 @@
 {
   "private": true,
   "scripts": {
-    "build": "npm run build:search",
+    "build": "node scripts/build-site.mjs && node scripts/build-search-index.mjs _site/data/search-index.json",
     "build:search": "node scripts/build-search-index.mjs",
-    "validate:events": "node scripts/validate-events.mjs"
+    "validate:events": "node scripts/validate-events.mjs",
+    "validate:urls": "node scripts/validate-site.mjs",
+    "test:urls": "node --test scripts/clean-urls.test.mjs",
+    "dev": "node scripts/dev-server.mjs"
   }
 }

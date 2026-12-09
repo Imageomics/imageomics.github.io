@@ -2,35 +2,10 @@
 (function() {
     'use strict';
 
-    const COMPONENT_CACHE_VERSION = '14';
+    const COMPONENT_CACHE_VERSION = 'clean-urls-2';
 
-    function getPathPrefix() {
-        const path = window.location.pathname;
-
-        if (path.endsWith('/') || (path.endsWith('/index.html') && !path.includes('/html/'))) {
-            return '';
-        }
-
-        const htmlIndex = path.indexOf('/html/');
-        if (htmlIndex !== -1) {
-            const afterHtml = path.substring(htmlIndex + 6);
-            const depth = (afterHtml.match(/\//g) || []).length;
-            return '../'.repeat(depth + 1);
-        }
-
-        return '../';
-    }
-
-    function adjustPaths(html, prefix) {
-        if (!prefix) return html;
-
-        html = html.replace(/src="(images|css|js|html)\//g, `src="${prefix}$1/`);
-        html = html.replace(/href="(images|css|js|html)\//g, `href="${prefix}$1/`);
-        html = html.replace(/href="index\.html"/g, `href="${prefix}index.html"`);
-        html = html.replace(/href="\.\.\/index\.html"/g, `href="${prefix}index.html"`);
-
-        return html;
-    }
+    const script = document.querySelector('script[src*="js/load-components.js"]');
+    const siteRoot = new URL('../', script?.src || new URL('/js/load-components.js', window.location.href));
 
     function getCachedComponent(url) {
         try {
@@ -62,8 +37,15 @@
             return;
         }
 
-        const prefix = getPathPrefix();
-        target.innerHTML = adjustPaths(html, prefix);
+        target.innerHTML = html;
+        target.querySelectorAll('[href], [src]').forEach((element) => {
+            for (const attribute of ['href', 'src']) {
+                const value = element.getAttribute(attribute);
+                if (!value || /^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(value)) continue;
+                const url = new URL(value, siteRoot);
+                element.setAttribute(attribute, url.pathname + url.search + url.hash);
+            }
+        });
 
         if (targetId === 'header-placeholder') {
             if (typeof window.initHamburger === 'function') {
@@ -115,21 +97,20 @@
             });
     }
 
-    function ensureFavicon(prefix) {
+    function ensureFavicon() {
         if (document.querySelector('link[rel~="icon"]')) return;
 
         const favicon = document.createElement('link');
         favicon.rel = 'icon';
         favicon.type = 'image/png';
-        favicon.href = `${prefix}images/Imageomics-logo.png`;
+        favicon.href = new URL('images/Imageomics-logo.png', siteRoot).href;
         document.head.appendChild(favicon);
     }
 
     function initComponents() {
-        const prefix = getPathPrefix();
-        const componentsPath = `${prefix}html/components/`;
+        const componentsPath = new URL('html/components/', siteRoot).href;
 
-        ensureFavicon(prefix);
+        ensureFavicon();
         loadComponent(`${componentsPath}header.html`, 'header-placeholder');
         loadComponent(`${componentsPath}footer.html`, 'footer-placeholder');
     }
