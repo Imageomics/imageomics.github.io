@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: 'Publish _site only after an approved switch to Pages GitHub Actions'
+        description: 'Publish the built site (main only; pushes to main always publish)'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -34,9 +34,11 @@ jobs:
         with:
           path: _site
 
-  # Raw main/root publication remains supported until an approved Pages cutover.
+  # Requires Settings → Pages → Source: "GitHub Actions". PRs build and validate only.
   deploy:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy))
     needs: build
     runs-on: ubuntu-latest
     permissions:
