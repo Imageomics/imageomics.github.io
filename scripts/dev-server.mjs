@@ -19,7 +19,11 @@ const TYPES = {
     '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf'
 };
 // Injected into every HTML page; reloads the page when the server signals a rebuild.
-const RELOAD_SCRIPT = `<script>new EventSource('/__dev/events').onmessage = () => location.reload();</script>`;
+// Clears the header/footer cache (see js/load-components.js) first so component edits show up.
+const RELOAD_SCRIPT = `<script>new EventSource('/__dev/events').onmessage = () => {
+try { Object.keys(sessionStorage).filter((key) => key.startsWith('imageomics-component:')).forEach((key) => sessionStorage.removeItem(key)); } catch {}
+location.reload();
+};</script>`;
 
 const clients = new Set();   // Open browser connections waiting for reload signals.
 let building = null;   // Promise while a build is running; requests wait for it.
@@ -141,9 +145,6 @@ function listen(port) {
     });
 }
 
-console.log('Building the site…');
-await build();
-
 // Watch the project for edits; skip ignored folders and hidden files, and wait
 // 200 ms after the last change so a burst of saves triggers only one rebuild.
 let timer;
@@ -157,5 +158,9 @@ watch(root, { recursive: true }, (event, filename) => {
         build();
     }, 200);
 });
+
+// Start watching (above) before the first build so saves made during it still queue a rebuild.
+console.log('Building the site…');
+await build();
 
 listen(START_PORT);
