@@ -183,5 +183,5 @@ while (pending.length) {
 
 const linkedDocuments = documents.filter((document) => reachable.has(document.url))
     .map((document) => ({ ...document, url: cleanUrls ? routes.get('/' + document.url).target : document.url }));
-await writeFile(outputPath, `${JSON.stringify(linkedDocuments)}\n`, 'utf8');
+await writeFile(outputPath, `${JSON.stringify(linkedDocuments, null, 2)}\n`, 'utf8');
 console.log(`Indexed ${linkedDocuments.length} linked HTML pages in ${path.relative(projectRoot, outputPath)}; excluded ${documents.length - linkedDocuments.length} unlinked pages.`);
