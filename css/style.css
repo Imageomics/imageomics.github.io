@@ -397,6 +397,32 @@ a {
     margin-top: 0.55rem;
 }
 
+.fieldwork-safety-page .policy-content {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.fieldwork-plan-table {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+.fieldwork-plan-table:focus-visible {
+    outline: 3px solid var(--site-link);
+    outline-offset: 3px;
+}
+
+.fieldwork-plan-table table {
+    display: table;
+    min-width: 42rem;
+    margin-top: 0;
+}
+
+.fieldwork-table-hint {
+    color: var(--site-text-muted);
+}
+
 .policy-figure {
     margin: 1.6rem 0 1rem;
 }
