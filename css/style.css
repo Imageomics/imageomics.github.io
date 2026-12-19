@@ -1791,3 +1791,102 @@ a {
         columns: 1;
     }
 }
+
+/* Q&A introduction. */
+.vision-question {
+    padding: clamp(3rem, 6vw, 5rem) max(1.25rem, calc((100vw - 1060px) / 2));
+    background: #ffffff;
+    border-bottom: 1px solid rgba(8, 36, 56, 0.12);
+}
+
+.vision-question__answer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(2rem, 4vw, 4rem);
+}
+
+.vision-question__copy {
+    display: grid;
+    align-content: start;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.vision-question__question {
+    padding-bottom: clamp(1rem, 2vw, 2rem);
+}
+
+.vision-question__question h2 {
+    max-width: 12ch;
+    margin: 0;
+    color: #082438;
+    font-family: 'Figtree', sans-serif;
+    font-size: clamp(2.25rem, 4vw, 3.75rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 0.96;
+}
+
+.vision-question__label,
+.vision-eyebrow {
+    color: #006f82;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.vision-question__label {
+    margin: 0 0 1.25rem;
+    font-size: 0.76rem;
+    letter-spacing: 0.13em;
+}
+
+.vision-question__response > p:not(.vision-question__label) {
+    margin: 0;
+    color: #314955;
+    font-size: clamp(1.08rem, 1.7vw, 1.25rem);
+    line-height: 1.55;
+}
+
+.vision-question__image {
+    margin: 0;
+    align-self: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #badbdc;
+}
+
+.vision-question__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.vision-eyebrow {
+    margin: 0 0 1rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    line-height: 1.3;
+}
+
+@media (max-width: 900px) {
+    .vision-question__answer {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2.5rem;
+    }
+
+    .vision-question {
+        padding: 2.5rem 1.5rem;
+    }
+
+    .vision-question__question h2 {
+        max-width: 18ch;
+        font-size: clamp(2rem, 6vw, 3rem);
+        line-height: 1.05;
+    }
+
+    .vision-question__question {
+        padding-bottom: 0;
+    }
+}

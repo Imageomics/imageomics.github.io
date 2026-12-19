@@ -14,59 +14,43 @@
 <body>
     <div id="header-placeholder"></div>
     <main class="home-page">
-        <section class="home-news-showcase" aria-label="Featured news">
-            <div class="hero-news-carousel" data-news-carousel data-paused="true">
-                <div class="hero-news-carousel__controls" aria-label="Carousel controls">
-                    <button class="hero-news-carousel__arrow" type="button" data-news-previous aria-label="Previous featured item" disabled>Previous</button>
-                    <button class="hero-news-carousel__arrow" type="button" data-news-next aria-label="Next featured item" disabled>Next</button>
+        <div class="home-intro">
+            <section class="home-hero" aria-labelledby="home-title">
+                <div class="home-hero__content">
+                    <h1 id="home-title"><span>Turning images of</span><br /><span>life into knowledge.</span></h1>
+                    <p class="home-hero__intro">Join our mission in this rapidly growing field at the intersection of biodiversity and artificial intelligence.</p>
+                    <a class="home-hero__link" href="html/about/vision.html">Join our mission <span aria-hidden="true"><svg class="home-arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19 19 5M5 5h14v14" /></svg></span></a>
                 </div>
-                <div class="hero-news-carousel__stage" data-news-viewport>
-                    <div class="hero-news-carousel__track" data-news-track>
-                        <div class="content-state content-state--loading hero-news-carousel__state" role="status" aria-live="polite">Loading featured items…</div>
+                <a class="home-scroll-cue" href="#choose-your-path" aria-label="Find your path">
+                    <span>Find your path</span>
+                    <span aria-hidden="true"><svg class="home-arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16m-7-7 7 7 7-7" /></svg></span>
+                </a>
+            </section>
+
+            <section class="home-news-showcase" aria-label="Featured news">
+                <div class="hero-news-carousel" data-news-carousel data-paused="true">
+                    <div class="hero-news-carousel__controls" aria-label="Carousel controls">
+                        <button class="hero-news-carousel__arrow" type="button" data-news-previous aria-label="Previous featured item" disabled>Previous</button>
+                        <button class="hero-news-carousel__arrow" type="button" data-news-next aria-label="Next featured item" disabled>Next</button>
+                    </div>
+                    <div class="hero-news-carousel__stage" data-news-viewport>
+                        <div class="hero-news-carousel__track" data-news-track>
+                            <div class="content-state content-state--loading hero-news-carousel__state" role="status" aria-live="polite">Loading featured items…</div>
+                        </div>
+                    </div>
+                    <div class="hero-news-carousel__footer">
+                        <output class="hero-news-carousel__counter" data-news-counter aria-live="off">01 / 04</output>
+                        <div class="hero-news-carousel__dots" data-news-dots aria-label="Choose a featured item"></div>
+                        <button class="hero-news-carousel__toggle" type="button" data-news-toggle aria-pressed="false" disabled>
+                            <span data-news-toggle-icon aria-hidden="true">Ⅱ</span>
+                            <span data-news-toggle-label>Pause</span>
+                        </button>
                     </div>
                 </div>
-                <div class="hero-news-carousel__footer">
-                    <output class="hero-news-carousel__counter" data-news-counter aria-live="off">01 / 04</output>
-                    <div class="hero-news-carousel__dots" data-news-dots aria-label="Choose a featured item"></div>
-                    <button class="hero-news-carousel__toggle" type="button" data-news-toggle aria-pressed="false" disabled>
-                        <span data-news-toggle-icon aria-hidden="true">Ⅱ</span>
-                        <span data-news-toggle-label>Pause</span>
-                    </button>
-                </div>
-            </div>
 
-        </section>
+            </section>
 
-        <section class="home-question" aria-labelledby="home-question-title">
-            <div class="home-question__answer">
-                <figure class="home-question__image home-question__image--illustration">
-                    <img src="images/imageomics-discovery.jpg" alt="Illustration of artificial intelligence analyzing butterfly, bird, fish, and tree images to reveal biological insights" width="1024" height="1024" loading="lazy" />
-                </figure>
-                <div class="home-question__copy">
-                    <div class="home-question__question">
-                        <p class="home-eyebrow">Question</p>
-                        <h2 id="home-question-title">What if images could reveal what the eye cannot see?</h2>
-                    </div>
-                    <div class="home-question__response">
-                        <p class="home-question__label">Answer</p>
-                        <p>Every image of life contains clues about the world around us, from an animal’s physical traits and behavior to the ways species adapt and evolve. Imageomics uses artificial intelligence and biological knowledge to uncover those hidden patterns, turning images into new scientific discoveries.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="home-hero" aria-labelledby="home-title">
-            <div class="home-hero__glow" aria-hidden="true"></div>
-            <div class="home-hero__content">
-                <h1 id="home-title"><span>Turning images of</span><br /><span>life into knowledge.</span></h1>
-                <p class="home-hero__intro">Join our mission in this rapidly growing field at the intersection of biodiversity and artificial intelligence.</p>
-                <a class="home-hero__link" href="html/about/vision.html">Join our mission <span aria-hidden="true"><svg class="home-arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19 19 5M5 5h14v14" /></svg></span></a>
-            </div>
-            <a class="home-scroll-cue" href="#choose-your-path">
-                <span>Find your path</span>
-                <span aria-hidden="true"><svg class="home-arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v16m-7-7 7 7 7-7" /></svg></span>
-            </a>
-        </section>
+        </div>
 
         <section class="persona-section" id="choose-your-path" aria-labelledby="persona-title">
             <div class="persona-heading">
